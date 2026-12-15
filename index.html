@@ -17,8 +17,7 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 .tabs{display:flex;gap:8px;background:#100d1d99;padding:5px;border-radius:15px;margin-bottom:22px}.tab{flex:1;border:0;background:transparent;color:var(--muted);padding:12px;border-radius:11px;font:inherit;cursor:pointer}.tab.active{background:#ffffff12;color:var(--text);box-shadow:inset 0 0 0 1px #ffffff12}
 label{display:block;font-size:13px;color:#d8d0e8;margin:16px 0 8px}input,textarea{width:100%;border:1px solid #ffffff18;background:#100d1d9c;border-radius:14px;padding:14px 15px;color:var(--text);font:inherit;outline:none;transition:.2s}input:focus,textarea:focus{border-color:#b99afa;box-shadow:0 0 0 3px #a78bfa20}textarea{min-height:135px;resize:vertical;line-height:1.8}input::placeholder,textarea::placeholder{color:#777087}
 .btn{width:100%;border:0;border-radius:14px;padding:14px 18px;margin-top:17px;background:linear-gradient(100deg,#a78bfa,#e5a6ef);color:#24152f;font:700 15px inherit;cursor:pointer;box-shadow:0 10px 25px #a78bfa25;transition:transform .2s,filter .2s}.btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
-.hint{font-size:12px;color:var(--muted);line-height:1.8;margin:13px 2px 0}.section-title{display:flex;justify-content:space-between;align-items:center;margin:32px 2px 14px}.section-title h2{font-size:19px;margin:0}.count{color:var(--muted);font-size:12px}
-.message{background:#ffffff08;border:1px solid var(--line);border-radius:17px;padding:17px;margin:10px 0;animation:rise .35s ease}.message p{line-height:1.9;margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}.message small{color:var(--muted);font-size:11px}.empty{text-align:center;color:var(--muted);padding:26px 10px;border:1px dashed #ffffff20;border-radius:16px}
+.hint{font-size:12px;color:var(--muted);line-height:1.8;margin:13px 2px 0}.message{background:#ffffff08;border:1px solid var(--line);border-radius:17px;padding:17px;margin:10px 0;animation:rise .35s ease}.message p{line-height:1.9;margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}.message small{color:var(--muted);font-size:11px}.empty{text-align:center;color:var(--muted);padding:26px 10px;border:1px dashed #ffffff20;border-radius:16px}
 .hidden{display:none!important}.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;background:#f4eaff;color:#24152f;padding:12px 18px;border-radius:12px;font-size:13px;transition:.25s;pointer-events:none;box-shadow:0 10px 35px #0005}.toast.show{opacity:1;transform:translate(-50%,0)}
 footer{text-align:center;color:#777087;font-size:11px;margin-top:28px;line-height:1.8}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -32,51 +31,129 @@ footer{text-align:center;color:#777087;font-size:11px;margin-top:28px;line-heigh
 <main class="card">
 <div class="tabs"><button class="tab active" data-tab="send">إرسال رسالة</button><button class="tab" data-tab="inbox">صندوق الرسائل</button></div>
 <section id="send">
-<label for="recipient">اسم المستلم أو رمزه</label><input id="recipient" maxlength="40" placeholder="مثال: نورة أو nora" autocomplete="off">
+<label for="recipient">اسم الشخص الذي تكتب عنه</label><input id="recipient" maxlength="40" placeholder="مثال: نوره أو محمد أو سلطان" autocomplete="off">
 <label for="body">رسالتك المجهولة</label><textarea id="body" maxlength="600" placeholder="اكتب رسالتك بكل لطف..."></textarea>
 <button class="btn" id="sendBtn">إرسال الرسالة ✨</button>
 <p class="hint">لا نعرض اسم المرسل في الرسالة. تجنّب مشاركة معلومات شخصية أو كتابة ما قد يؤذي الآخرين.</p>
 </section>
 <section id="inbox" class="hidden">
-<label for="searchName">اكتب اسم المستلم لعرض الرسائل على هذا الجهاز</label><input id="searchName" maxlength="40" placeholder="ابحث بالاسم...">
+<label for="searchName">ابحث عن اسم الشخص لعرض الرسائل المنشورة عنه</label><input id="searchName" maxlength="40" placeholder="ابحث بالاسم...">
 <button class="btn" id="searchBtn">عرض الرسائل</button>
 <div id="messages" style="margin-top:18px"><div class="empty">اكتب اسم المستلم لعرض الرسائل.</div></div>
 </section>
 </main>
-<footer>هَمْس — مساحة للكلمات الطيبة<br>هذه نسخة تجريبية تحفظ الرسائل على نفس المتصفح فقط.</footer>
+<footer>هَمْس — مساحة للكلمات الطيبة<br>الرسائل المنشورة متاحة للزوار عند البحث عن الاسم. لا تكتب معلومات شخصية أو محتوى مسيئًا.</footer>
 </div>
 <div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-const tabs=document.querySelectorAll('.tab');
-tabs.forEach(t=>t.addEventListener('click',()=>{
- tabs.forEach(x=>x.classList.toggle('active',x===t));
- $('send').classList.toggle('hidden',t.dataset.tab!=='send');
- $('inbox').classList.toggle('hidden',t.dataset.tab!=='inbox');
+const firebaseConfig = {
+  apiKey: "AIzaSyC92cnsWuHJjcqut4PaqZev-AxG8jAqDNc",
+  authDomain: "hams-e05d5.firebaseapp.com",
+  databaseURL: "https://hams-e05d5-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "hams-e05d5",
+  storageBucket: "hams-e05d5.firebasestorage.app",
+  messagingSenderId: "632403584325",
+  appId: "1:632403584325:web:ac48590ee3663b0b278a2c",
+  measurementId: "G-TQQC8CNFTM"
+};
+
+const $ = id => document.getElementById(id);
+const tabs = document.querySelectorAll('.tab');
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.toggle('active', x === t));
+  $('send').classList.toggle('hidden', t.dataset.tab !== 'send');
+  $('inbox').classList.toggle('hidden', t.dataset.tab !== 'inbox');
 }));
-const key='hams_messages_v1';
-const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
-function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2500)}
-$('sendBtn').addEventListener('click',()=>{
- const recipient=$('recipient').value.trim(),body=$('body').value.trim();
- if(!recipient||!body){toast('اكتب اسم المستلم والرسالة أولاً');return}
- const all=load();all.unshift({recipient:recipient.toLocaleLowerCase('ar'),display:recipient,body,date:new Date().toISOString()});
- localStorage.setItem(key,JSON.stringify(all));$('body').value='';toast('تم حفظ رسالتك بنجاح ✨');
-});
-function render(){
- const name=$('searchName').value.trim().toLocaleLowerCase('ar');
- const box=$('messages');box.innerHTML='';
- if(!name){box.innerHTML='<div class="empty">اكتب اسم المستلم أولاً.</div>';return}
- const found=load().filter(m=>m.recipient===name);
- if(!found.length){box.innerHTML='<div class="empty">ما فيه رسائل لهذا الاسم على هذا الجهاز حتى الآن.</div>';return}
- found.forEach(m=>{
-  const el=document.createElement('article');el.className='message';
-  const p=document.createElement('p');p.textContent=m.body;
-  const s=document.createElement('small');s.textContent=new Date(m.date).toLocaleString('ar-SA',{dateStyle:'medium',timeStyle:'short'});
-  el.append(p,s);box.append(el);
- });
+
+function toast(msg) {
+  $('toast').textContent = msg;
+  $('toast').classList.add('show');
+  setTimeout(() => $('toast').classList.remove('show'), 2800);
 }
-$('searchBtn').addEventListener('click',render);
-$('searchName').addEventListener('keydown',e=>{if(e.key==='Enter')render()});
+function normalizeName(value) {
+  return value.trim().toLocaleLowerCase('ar')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/ـ/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+let db;
+try {
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+} catch (error) {
+  console.error(error);
+  toast('تعذر الاتصال بالخدمة. حدّث الصفحة وحاول مرة أخرى.');
+}
+
+$('sendBtn').addEventListener('click', async () => {
+  const recipient = $('recipient').value.trim();
+  const body = $('body').value.trim();
+  if (!recipient || !body) { toast('اكتب الاسم والرسالة أولاً'); return; }
+  if (recipient.length > 40 || body.length > 600) { toast('تأكد من طول الاسم والرسالة'); return; }
+  if (!db) { toast('الاتصال بقاعدة البيانات غير جاهز'); return; }
+  const button = $('sendBtn');
+  button.disabled = true;
+  button.textContent = 'جارٍ الإرسال...';
+  try {
+    await db.ref('messages').push({
+      name: normalizeName(recipient),
+      message: body,
+      createdAt: Date.now()
+    });
+    $('body').value = '';
+    toast('وصلت رسالتك ونُشرت بنجاح ✨');
+  } catch (error) {
+    console.error(error);
+    toast('لم تُرسل الرسالة. تأكد من قواعد قاعدة البيانات ثم حاول.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'إرسال الرسالة ✨';
+  }
+});
+
+async function render() {
+  const name = normalizeName($('searchName').value);
+  const box = $('messages');
+  box.innerHTML = '';
+  if (!name) { box.innerHTML = '<div class="empty">اكتب اسم الشخص أولاً.</div>'; return; }
+  if (!db) { box.innerHTML = '<div class="empty">تعذر الاتصال بقاعدة البيانات.</div>'; return; }
+  box.innerHTML = '<div class="empty">جارٍ البحث عن الرسائل...</div>';
+  try {
+    const snapshot = await db.ref('messages').once('value');
+    const found = [];
+    snapshot.forEach(child => {
+      const item = child.val();
+      if (item && normalizeName(String(item.name || '')) === name && typeof item.message === 'string') {
+        found.push(item);
+      }
+    });
+    found.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+    box.innerHTML = '';
+    if (!found.length) {
+      box.innerHTML = '<div class="empty">ما فيه رسائل منشورة لهذا الاسم حتى الآن.</div>';
+      return;
+    }
+    found.forEach(item => {
+      const el = document.createElement('article');
+      el.className = 'message';
+      const p = document.createElement('p');
+      p.textContent = item.message;
+      const small = document.createElement('small');
+      const date = new Date(Number(item.createdAt) || Date.now());
+      small.textContent = date.toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' });
+      el.append(p, small);
+      box.append(el);
+    });
+  } catch (error) {
+    console.error(error);
+    box.innerHTML = '<div class="empty">تعذر تحميل الرسائل. قد تكون قواعد القراءة غير منشورة.</div>';
+  }
+}
+$('searchBtn').addEventListener('click', render);
+$('searchName').addEventListener('keydown', e => { if (e.key === 'Enter') render(); });
 </script>
-</body></html>
+</body>
+</html>
